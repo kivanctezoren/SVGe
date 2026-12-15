@@ -1,20 +1,16 @@
 import numpy as np
-import igraph
 import torch
-import pdb
 
-from torch.autograd import Variable
 from torch.distributions import Bernoulli, Categorical
 
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.nn import Parameter
-from torch.nn.init import xavier_uniform
 
 from torch_geometric.data import Data
 from torch_geometric.nn import MessagePassing
 from torch_geometric.nn.inits import glorot, zeros
-from torch_geometric.utils import softmax, scatter_
+from torch_geometric.utils import softmax, scatter
 
 
 
@@ -143,12 +139,12 @@ class GraphEmb(nn.Module):
     def forward(self, h, batch):
         if self.aggr == 'mean':
             h = self.f_m(h)
-            return scatter_('mean', h, batch)
+            return scatter(h, batch, dim=0, reduce='mean')
         elif self.aggr == 'gsum':
             h_vG = self.f_m(h)  
             g_vG = self.sigm(self.g_m(h)) 
             h_G = torch.mul(h_vG, g_vG)   
-            return scatter_('add', h_G, batch)
+            return scatter(h_G, batch, dim=0, reduce='sum')
         
 
         
@@ -440,8 +436,8 @@ class DGMG(nn.Module):
             else:
                 mean = data
         elif isinstance(data, Data):
-            if not data.__contains__('batch'):
-                data.batch = torch.LongTensor([0]).to(data.edge_index.device)
+            if getattr(data, 'batch', None) is None:
+                data.batch = torch.zeros(data.num_nodes, dtype=torch.long, device=data.edge_index.device)
             mean, log_var = self.Encoder(data.edge_index, data.node_atts, data.batch)
            
         if sample:
@@ -534,8 +530,8 @@ class DGMG_acc(nn.Module):
             else:
                 mean = data
         elif isinstance(data, Data):
-            if not data.__contains__('batch'):
-                data.batch = torch.LongTensor([0]).to(data.edge_index.device)
+            if getattr(data, 'batch', None) is None:
+                data.batch = torch.zeros(data.num_nodes, dtype=torch.long, device=data.edge_index.device)
             mean, log_var = self.Encoder(data.edge_index, data.node_atts, data.batch)
            
         acc = self.Accuracy(mean) 

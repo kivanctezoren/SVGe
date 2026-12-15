@@ -17,7 +17,7 @@ sys.path.append('%s/..' % os.path.dirname(os.path.realpath(__file__)))
 sys.path.insert(0, '../')
 from shutil import copy
 
-from ConfigSpace.read_and_write import json as config_space_json_r_w
+from ConfigSpace import ConfigurationSpace
 # from nasbench import api
 # from nasbench.lib import graph_util
 from models import GNNVAE_fb

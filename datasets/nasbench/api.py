@@ -92,17 +92,36 @@ import copy
 import json
 import os
 import random
+import struct
 import time
 
-from nasbench.lib import config
-from nasbench.lib import evaluate
 from nasbench.lib import model_metrics_pb2
 from nasbench.lib import model_spec as _model_spec
 import numpy as np
-import tensorflow as tf
 
 # Bring ModelSpec to top-level for convenience. See lib/model_spec.py.
 ModelSpec = _model_spec.ModelSpec
+
+
+def _tf_record_iterator(path):
+  """Yield raw records of a TFRecord file without depending on TensorFlow.
+
+  Each record is stored as: uint64 length, uint32 masked crc32c of the length,
+  `length` bytes of data, uint32 masked crc32c of the data (all little-endian).
+  CRCs are not verified.
+  """
+  with open(path, 'rb') as f:
+    while True:
+      header = f.read(12)
+      if not header:
+        return
+      if len(header) != 12:
+        raise IOError('Truncated TFRecord header in %s' % path)
+      length, = struct.unpack('<Q', header[:8])
+      data = f.read(length)
+      if len(data) != length or len(f.read(4)) != 4:
+        raise IOError('Truncated TFRecord record in %s' % path)
+      yield data
 
 
 class OutOfDomainError(Exception):
@@ -122,7 +141,14 @@ class NASBench(object):
         with the same models in the same order. By default, the seed is randomly
         generated.
     """
-    self.config = config.build_config()
+    # Search-space constants (defaults of the original nasbench/lib/config.py,
+    # which is stubbed out in this vendored copy).
+    self.config = {
+        'module_vertices': 7,
+        'max_edges': 9,
+        'available_ops': ['conv3x3-bn-relu', 'conv1x1-bn-relu', 'maxpool3x3'],
+        'num_repeats': 3,
+    }
     random.seed(seed)
 
     print('Loading dataset from file... This may take a few minutes...')
@@ -143,7 +169,7 @@ class NASBench(object):
     # {108} for the smaller dataset with only the 108 epochs.
     self.valid_epochs = set()
 
-    for serialized_row in tf.python_io.tf_record_iterator(dataset_file):
+    for serialized_row in _tf_record_iterator(dataset_file):
       # Parse the data from the data file.
       module_hash, epochs, raw_adjacency, raw_operations, raw_metrics = (
           json.loads(serialized_row.decode('utf-8')))
@@ -311,9 +337,14 @@ class NASBench(object):
     """
     # Metadata contains additional metrics that aren't reported normally.
     # However, these are stored in the JSON file at the model_dir.
-    metadata = evaluate.train_and_evaluate(model_spec, self.config, model_dir)
+    # Training requires the original TF1 code path; import lazily so that
+    # querying the benchmark works without TensorFlow installed.
+    from nasbench.lib import config  # pylint: disable=g-import-not-at-top
+    from nasbench.lib import evaluate  # pylint: disable=g-import-not-at-top
+    train_config = dict(config.build_config(), **self.config)
+    metadata = evaluate.train_and_evaluate(model_spec, train_config, model_dir)
     metadata_file = os.path.join(model_dir, 'metadata.json')
-    with tf.gfile.Open(metadata_file, 'w') as f:
+    with open(metadata_file, 'w') as f:
       json.dump(metadata, f, cls=_NumpyEncoder)
 
     data_point = {}

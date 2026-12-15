@@ -14,9 +14,10 @@ import operator
 from datetime import datetime
 from numpy.random import shuffle as shffle
 
-from torch_geometric.data import Data, DataLoader
+from torch_geometric.data import Data
+from torch_geometric.loader import DataLoader
 
-from ConfigSpace.read_and_write import json as config_space_json_r_w
+from ConfigSpace import ConfigurationSpace
 
 from models.SVGe import SVGE_acc
 
@@ -87,8 +88,8 @@ def main(args):
     ##############################################################################
     #Get Model configs
     model_config_path='configs/model_configs/svge_configspace.json'
-    model_configspace = config_space_json_r_w.read(open(model_config_path, 'r').read())
-    model_config = model_configspace.get_default_configuration().get_dictionary()
+    model_configspace = ConfigurationSpace.from_json(model_config_path)
+    model_config = dict(model_configspace.get_default_configuration())
 
     ##############################################################################
     #
@@ -113,9 +114,9 @@ def main(args):
     #
     ##############################################################################
     if args.data_search_space=='ENAS':
-        data_loader=torch.load('datasets/ENAS/final_structures12.pth')
+        data_loader=torch.load('datasets/ENAS/final_structures12.pth', weights_only=False)
     elif args.data_search_space=='NB101':
-        data_loader=torch.load('datasets/nasbench101/graphs_8.pth')
+        data_loader=torch.load('datasets/nasbench101/graphs_8.pth', weights_only=False)
 
     acc=evaluate(model, data_loader , 128, args.device)
     b=torch.topk(acc,5)

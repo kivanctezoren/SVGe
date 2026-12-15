@@ -1,11 +1,12 @@
-import sys, pathlib
+import sys, pathlib, os
+sys.path.append(os.path.dirname(os.path.realpath(__file__)))  # vendored nasbench
 import torch
 import numpy as np 
 import itertools
 import copy
 import tqdm
 from torch_geometric.data import Data
-from torch_geometric.data import DataLoader
+from torch_geometric.loader import DataLoader
 from torch_geometric.utils import to_dense_adj
 
 import torch.nn.functional as F
@@ -121,7 +122,7 @@ class Dataset:
 
         if not os.path.isfile(file_cache_train):
             print(f"Loading data from cache: {file_cache}")
-            self.data = torch.load(file_cache)
+            self.data = torch.load(file_cache, weights_only=False)
 
             self.train_data, self.test_data = Dataset.sample(self.data)
 
@@ -135,10 +136,10 @@ class Dataset:
         
         else:
             print(f"Loading train data from cache: {file_cache_train}")
-            self.train_data = torch.load(file_cache_train)
+            self.train_data = torch.load(file_cache_train, weights_only=False)
 
             print(f"Loading test data from cache: {file_cache_test}")
-            self.test_data = torch.load(file_cache_test)[:10_000]
+            self.test_data = torch.load(file_cache_test, weights_only=False)[:10_000]
 
         self.length = len(self.train_data)+ len(self.test_data)
 
@@ -195,7 +196,7 @@ class Dataset:
         num_nodes = len(node_attr)
 
         
-        edge_index = torch.tensor(np.nonzero(matrix))
+        edge_index = torch.from_numpy(np.stack(np.nonzero(matrix)))
         node_attr  = torch.tensor(node_attr)
         scores = torch.tensor(matrix).flatten()
         

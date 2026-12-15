@@ -24,7 +24,7 @@ from models.SVGe import SVGE
 from utils import util
 # from evaluate_BN import Eval_BN
 from shutil import copy
-from ConfigSpace.read_and_write import json as config_space_json_r_w
+from ConfigSpace import ConfigurationSpace
 
 import argparse 
 
@@ -114,8 +114,8 @@ data_config = json.load(open(data_config_path, 'r'))
 ##############################################################################
 #Get Model configs
 model_config_path='../configs/model_configs/svge_configspace.json'
-model_configspace = config_space_json_r_w.read(open(model_config_path, 'r').read())
-model_config = model_configspace.get_default_configuration().get_dictionary()
+model_configspace = ConfigurationSpace.from_json(model_config_path)
+model_config = dict(model_configspace.get_default_configuration())
 
 data_type=args.data_type
 model_name=args.model

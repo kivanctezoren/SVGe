@@ -6,7 +6,7 @@
       "log": true,
       "lower": 1e-6,
       "upper": 1e-1,
-      "default":1e-4
+      "default_value":1e-4
     },
     {
       "name": "regression_learning_rate",
@@ -14,7 +14,7 @@
       "log": true,
       "lower": 1e-6,
       "upper": 1e-1,
-      "default":1e-3
+      "default_value":1e-3
     },
     {
       "name": "learning_rate_min",
@@ -27,7 +27,7 @@
       "log": true,
       "lower": 16,
       "upper": 256,
-      "default": 250
+      "default_value": 250
     },
     {
       "name": "graph_embedding_dim",
@@ -35,7 +35,7 @@
       "log": true,
       "lower": 16,
       "upper": 256,
-      "default": 56
+      "default_value": 56
     },     
     {
       "name": "gnn_iteration_layers",
@@ -43,7 +43,7 @@
       "log": false,
       "lower": 2,
       "upper": 5,
-      "default": 2
+      "default_value": 2
     },      
     {
       "name": "batch_size",
@@ -51,7 +51,7 @@
       "log": true,
       "lower": 8,
       "upper": 256,
-      "default": 128
+      "default_value": 128
     },  
     {
       "name": "num_regression_layers",
@@ -59,7 +59,7 @@
       "log": true,
       "lower": 1,
       "upper": 10,
-      "default": 4
+      "default_value": 4
     }, 
     {
       "name": "regression_loss_proportion",
@@ -67,7 +67,7 @@
       "log": false,
       "lower": 0,
       "upper": 1,
-      "default": 0.1
+      "default_value": 0.1
     }, 
     {
       "name": "epochs",
@@ -101,7 +101,7 @@
         true,
         false
       ],
-    "default": false
+    "default_value": false
     },
     {
       "name": "graph_norm",
@@ -110,7 +110,7 @@
         true,
         false
       ],
-    "default": false
+    "default_value": false
     }
     
   ],

@@ -14,7 +14,6 @@ import torch.backends.cudnn as cudnn
 import torch.nn as nn
 import torch.utils
 import torchvision.datasets as dset
-from torch.autograd import Variable
 from DownsampledImageNet import ImageNet16
 
 
@@ -208,7 +207,7 @@ def main():
 
     budget = args.epochs
     for epoch in range(budget):
-        lr = scheduler.get_lr()[0]
+        lr = scheduler.get_last_lr()[0]
 
         # training
         train_acc, train_obj = train(train_queue, valid_queue, model, criterion, optimizer, lr, epoch, device)
@@ -255,7 +254,7 @@ def train(train_queue, valid_queue, model, criterion, optimizer, lr, epoch, devi
     correct = 0
     total = 0
     for step, (inputs, targets) in enumerate(train_queue):
-        inputs, targets = Variable(inputs.to(device)), Variable(targets.to(device))
+        inputs, targets = inputs.to(device), targets.to(device)
         
         n = inputs.size(0)
 
@@ -297,7 +296,7 @@ def infer(valid_queue, model, criterion, device):
     total=0
     for step, (inputs, targets) in enumerate(valid_queue):
         with torch.no_grad():
-            inputs, targets = Variable(inputs.to(device)), Variable(targets.to(device))
+            inputs, targets = inputs.to(device), targets.to(device)
 
             logits = model(inputs)
             loss = criterion(logits, targets)
@@ -332,7 +331,7 @@ def test(test_queue, model, criterion, device):
     total=0
     for step, (inputs, targets) in enumerate(test_queue):
         with torch.no_grad():
-            inputs, targets = Variable(inputs.to(device)), Variable(targets.to(device))
+            inputs, targets = inputs.to(device), targets.to(device)
             logits = model(inputs)
             loss = criterion(logits, targets)
         

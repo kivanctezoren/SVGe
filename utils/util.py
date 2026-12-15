@@ -14,16 +14,17 @@ import torch
 import sys
 import os
 import pickle
-import scipy 
+import scipy.io
 import gzip
 import collections
-import pygraphviz as pgv
 
 
 sys.path.append('%s/..' % os.path.dirname(os.path.realpath(__file__))) 
 sys.path.insert(0, '../')
+sys.path.append(os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', 'datasets'))  # vendored nasbench
 
-from torch_geometric.data import Data, DataLoader
+from torch_geometric.data import Data
+from torch_geometric.loader import DataLoader
 
 from nasbench import api
 
@@ -97,7 +98,7 @@ class AvgrageMeter(object):
 
             
 def count_parameters_in_MB(model):
-    return np.sum(np.prod(v.size()) for name, v in model.named_parameters() if "auxiliary" not in name)/1e6
+    return sum(v.numel() for name, v in model.named_parameters() if "auxiliary" not in name)/1e6
 
 def load_module_state(model, state_name):
     pretrained_dict = torch.load(state_name)
@@ -516,7 +517,7 @@ def decode_from_latent_space(
         valid_curs = valid_arcs[i]
         aux = collections.Counter(valid_curs)
         if len(aux) > 0:
-            arc, num_arc = list(aux.items())[np.argmax(aux.values())]
+            arc, num_arc = aux.most_common(1)[0]
         else:
             arc = None
             num_arc = 0
@@ -549,6 +550,7 @@ def plot_DAG(g, res_dir, name, backbone=False, data_type='ENAS', pdf=False):
 
 
 def draw_network(g, path, backbone=False):
+    import pygraphviz as pgv  # optional: only needed for plotting
     graph = pgv.AGraph(directed=True, strict=True, fontname='fixed', arrowtype='open')
     adjlist=[list(g.predecessors(i)) for i in range(len(g))]+ [list(g.successors(len(g)-2))]
 
@@ -603,6 +605,7 @@ def add_node(graph, node_id, label, shape='box', style='filled'):
             shape=shape, style=style, fontsize=24)
 
 def draw_network_NAS(g, path, backbone=False):
+    import pygraphviz as pgv  # optional: only needed for plotting
     graph = pgv.AGraph(directed=True, strict=True, fontname='Helvetica', arrowtype='open')
     adjlist=[list(g.predecessors(i)) for i in range(len(g))]+ [list(g.successors(len(g)-2))]
     if g is None:
@@ -648,6 +651,7 @@ def add_node_NAS(graph, node_id, label, shape='box', style='filled'):
 
 
 def draw_network_NAS201(g, path, backbone=False):
+    import pygraphviz as pgv  # optional: only needed for plotting
     graph = pgv.AGraph(directed=True, strict=True, fontname='fixed', arrowtype='open')
     adjlist=[list(g.predecessors(i)) for i in range(len(g))]+ [list(g.successors(len(g)-2))]
 

@@ -12,9 +12,10 @@ from datetime import datetime
 from scipy.io import loadmat
 import torch
 from torch.optim.lr_scheduler import ReduceLROnPlateau
-from torch_geometric.data import Data, DataLoader
+from torch_geometric.data import Data
+from torch_geometric.loader import DataLoader
 
-from ConfigSpace.read_and_write import json as config_space_json_r_w
+from ConfigSpace import ConfigurationSpace
 
 from utils import util
 from models.SVGe import SVGE
@@ -98,8 +99,8 @@ def main(args, log_dir):
     ##############################################################################
 
     model_config_path='configs/model_configs/svge_configspace.json'
-    model_configspace = config_space_json_r_w.read(open(model_config_path, 'r').read())
-    model_config = model_configspace.get_default_configuration().get_dictionary()
+    model_configspace = ConfigurationSpace.from_json(model_config_path)
+    model_config = dict(model_configspace.get_default_configuration())
 
     ##############################################################################
     #
@@ -128,7 +129,7 @@ def main(args, log_dir):
     ##############################################################################
     model=eval(args.model)(model_config=model_config, data_config=data_config).to(args.device)
     optimizer = torch.optim.Adam(model.parameters(), lr=model_config['learning_rate']) 
-    scheduler = ReduceLROnPlateau(optimizer, 'min', factor=0.1, patience=10, verbose=True) 
+    scheduler = ReduceLROnPlateau(optimizer, 'min', factor=0.1, patience=10) 
 
     logging.info("param size = %fMB", util.count_parameters_in_MB(model))
 

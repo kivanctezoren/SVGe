@@ -1,82 +1,103 @@
-Smooth Variational Graph Embeddings for Efficient Neural Architecture Search
-===============================================================================
+# Smooth Variational Graph Embeddings for Efficient Neural Architecture Search
 
 ["Smooth Variational Graph Embeddings for Efficient Neural Architecture Search"](https://arxiv.org/abs/2010.04683)\
 *Jovita Lukasik, David Friede, Arber Zela, Frank Hutter, Margret Keuper*.\
 IJCNN 2021
 
-## Abstract 
+## Abstract
+
 Neural architecture search (NAS) has recently been addressed from various directions, including discrete, sampling-based methods and efficient differentiable approaches. While the former are notoriously expensive, the latter suffer from imposing strong constraints on the search space. Architecture optimization from a learned embedding space for example through graph neural network based variational autoencoders builds a middle ground and leverages advantages from both sides. Such approaches have recently shown good performance on several benchmarks. Yet, their stability and predictive power heavily depends on their capacity to reconstruct networks from the embedding space. In this paper, we propose a two-sided variational graph autoencoder, which allows to smoothly encode and accurately reconstruct neural architectures from various search spaces. We evaluate the proposed approach on neural architectures defined by the ENAS approach, the NAS-Bench-101 and the NAS-Bench-201 search space and show that our smooth embedding space allows to directly extrapolate the performance prediction to architectures outside the seen domain (e.g. with more operations). Thus, it facilitates to predict good network architectures even without expensive Bayesian optimization or reinforcement learning.
 
-## Installation 
-In order to use this code, install requirements:
+## Installation
+
+The code targets Python >= 3.10, PyTorch >= 2.6 and PyTorch Geometric >= 2.5. Python 3.14 is recommended (tested with Python 3.12 and 3.14, torch 2.15, torch_geometric 2.8). Python 3.15 does not work yet: torch_geometric 2.8 fails on it when building message-passing layers.
+First install [PyTorch](https://pytorch.org/get-started/locally/) for your CUDA version, then the remaining requirements:
+
 ```bash
 pip install -r requirements.txt
 ```
 
-## Datasets 
-You can download the prepared ENAS dataset  [here](https://drive.google.com/file/d/1_BJLYq-QFhbv5_-xCPkGc6t4Im7hDbLB/view?usp=sharing)  and place them to ``datasets/ENAS``\
-You can download the prepared NAS-Bench-101 dataset  [here](https://drive.google.com/file/d/1kRnBNv4UoF7GKQsgy0BXmHypor5CJLj4/view?usp=sharing) and place them to ``datasets/nasbench101``\
-You can download the prepared NAS-Bench-B201 dataset  [here](https://drive.google.com/file/d/1rPhQrDH_r8zyfoxfYpz4CieCNTaVmRT9/view?usp=sharing) and place them to ``datasets/nasbench201``
+TensorFlow is no longer needed: the vendored NAS-Bench-101 API in `datasets/nasbench` reads `nasbench_only108.tfrecord` directly.
+Dataset caches (`datasets/*/cache*`) created with the old PyTorch Geometric 1.x cannot be unpickled by PyG 2.x; delete them and they are rebuilt on first use.
 
+## Datasets
+
+You can download the prepared ENAS dataset [here](https://drive.google.com/file/d/1_BJLYq-QFhbv5_-xCPkGc6t4Im7hDbLB/view?usp=sharing)  and place them to ``datasets/ENAS``\
+You can download the prepared NAS-Bench-101 dataset [here](https://drive.google.com/file/d/1kRnBNv4UoF7GKQsgy0BXmHypor5CJLj4/view?usp=sharing) and place them to ``datasets/nasbench101``\
+You can download the prepared NAS-Bench-B201 dataset [here](https://drive.google.com/file/d/1rPhQrDH_r8zyfoxfYpz4CieCNTaVmRT9/view?usp=sharing) and place them to ``datasets/nasbench201``
 
 Also download [nasbench_only108.tfrecord](https://storage.googleapis.com/nasbench/nasbench_only108.tfrecord) and save it to ``datasets/nasbench101`` and save [NAS-Bench-201-v1_0-e61699.pth](https://drive.google.com/open?id=1SKW0Cu0u8-gb18zDpaAGi0f74UdXeGKs) in ``datasets/nasbench201``
 
-
 Pretrained VAE models:
 
-Load [pretrained state dicts](https://drive.google.com/file/d/1Te2Achfx9AZZooSoYNNd73Q9gJ1ahSJb/view?usp=sharing) to folder ``state_dicts`` 
+Load [pretrained state dicts](https://drive.google.com/file/d/1Te2Achfx9AZZooSoYNNd73Q9gJ1ahSJb/view?usp=sharing) to folder ``state_dicts``
 
-## Run experiments from the paper 
-### Vae training:
+## Run experiments from the paper
+
+### Vae training
+
 ```bash
 export PYTHONPATH=$PWD
 python Training_VAE/train_svge.py --model SVGE --data_search_space NB101 
 ```
+
 The model can be changed to DGMG, and the data_search space to NB201 or ENAS.
 
-### Performance Prediction:
+### Performance Prediction
+
 ```bash
 export PYTHONPATH=$PWD
 python Performance_Prediction/train_surrogate_model.py --model SVGE_acc --data_search_space NB101 
 ```
 
-### Extrapolation:
+### Extrapolation
+
 ```bash
 Extrapolation_Ability/eval_extrapolation.py --model SVGE_acc  --data_search_space NB101 --path_state_dict state_dicts/SVGE_acc_NB101/
 ```
+
 change data_search_space to ENAS and also path_state_dict state_dicts/SVGE_acc_ENAS/
 
 To train the 12-layer ENAS architecture:
-cd Bayesian_Optimization and change the flat enas architcture represetation in arcs_scores in `fully_train_ENAS12.py` 
-```bash 
+cd Bayesian_Optimization and change the flat enas architcture represetation in arcs_scores in `fully_train_ENAS12.py`
+
+```bash
 python fully_train_ENAS12.py
 ```
+
 To train the best NAS-Bench-101 cell include adjacency matrix and node operations in `Extrapolation_Ability/cell_training/train_cell.py`
 To train certain cell on CIFAR10
-```bash 
+
+```bash
 python train_cell.py --data_set cifar10
 ```
+
 to train on ImageNet16-120, first download Imagenet16 from [NAS-Bench-201 repo](https://github.com/D-X-Y/NATS-Bench) and save it in 'Extrapolation_Ability/cell_training/data/'
-```bash 
+
+```bash
 python train_cell.py --data_set Imagenet16 --batch_size 256 --epochs 200 --val_portion 0.5
 ```
 
-## Bayesian Optimization 
+## Bayesian Optimization
+
 For performing Bayesian optimzation, first follow the steps from the official [D-VAE repository](https://github.com/muhanzhang/D-VAE) \
-Change to directory `Bayesian Optimization` 
+Change to directory `Bayesian Optimization`
 and run for BO on NAS-Bench-101
+
 ```bash
 ./run_bo_Nb101.sh 
 ```
-and 
+
+and
+
 ```bash
 ./run_bo.sh
 ```
+
 to run BO on ENAS
 
-
 ## Citation
+
 ```bash
 @inproceedings{LukasikSVGe2021,
   author    = {Jovita Lukasik and

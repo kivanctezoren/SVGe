@@ -5,7 +5,7 @@ import itertools
 import copy
 import tqdm
 from torch_geometric.data import Data
-from torch_geometric.data import DataLoader
+from torch_geometric.loader import DataLoader
 from torch_geometric.utils import to_dense_adj
 
 import torch.nn.functional as F
@@ -88,7 +88,7 @@ class Dataset:
         ############################################
         if not os.path.isfile(file_cache_train):
             print(f"Loading data from cache: {file_cache}")
-            self.data = torch.load(file_cache)
+            self.data = torch.load(file_cache, weights_only=False)
 
             self.train_data, self.test_data = Dataset.sample(self.data)
             print('prepare data for Autoencoder Training')
@@ -102,10 +102,10 @@ class Dataset:
         
         else:
             print(f"Loading train data from cache: {file_cache_train}")
-            self.train_data = torch.load(file_cache_train)
+            self.train_data = torch.load(file_cache_train, weights_only=False)
 
             print(f"Loading test data from cache: {file_cache_test}")
-            self.test_data = torch.load(file_cache_test)
+            self.test_data = torch.load(file_cache_test, weights_only=False)
 
         self.length = len(self.train_data)+ len(self.test_data)
 
